@@ -1,5 +1,5 @@
 import sys
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from tfutility.core.base import Command
 from tfutility.core.tffile import TfFile
@@ -48,32 +48,42 @@ class BlockDateHandler(TfPaths, Command):
                 )
             )
         else:
-            now = datetime.now()
-            dec_date_create = datetime.strptime(dec.parameter("create"), "%d-%m-%Y")
-
-            if not options.expire_after:
-                if dec.parameter("expire"):
-                    dec_date_expire = datetime.strptime(
+            try:
+                created = datetime.strptime(
+                    dec.parameter("create") or "", "%d-%m-%Y"
+                ).date()
+                if options.expire_after is not None:
+                    expires = created + timedelta(days=options.expire_after)
+                elif dec.parameter("expire"):
+                    expires = datetime.strptime(
                         dec.parameter("expire"), "%d-%m-%Y"
-                    )
-                    if now > dec_date_expire:
-                        self._error = True
-                        self.get_logger().error(
-                            "{} Block expired in file: {}:{}".format(
-                                self.get_command_name(), file_path, block.start
-                            )
-                        )
-            else:
-                if now > dec_date_create + timedelta(days=options.expire_after):
-                    self._error = True
-                    self.get_logger().error(
-                        "{} Block expired in file: {}:{}".format(
-                            self.get_command_name(), file_path, block.start
-                        )
-                    )
+                    ).date()
+                else:
+                    return
+            except (ValueError, OverflowError) as exc:
+                self._error = True
+                self.get_logger().error(
+                    "Invalid %s date in %s:%s: %s",
+                    self.get_command_name(),
+                    file_path,
+                    block.start,
+                    exc,
+                )
+                return
+            if date.today() >= expires:
+                self._error = True
+                self.get_logger().error(
+                    "%s Block expired in file: %s:%s",
+                    self.get_command_name(),
+                    file_path,
+                    block.start,
+                )
 
     def handle(self, options):
         self._error = False
+        if options.expire_after is not None and options.expire_after < 0:
+            self.get_logger().error("--expire-after must not be negative")
+            sys.exit(2)
         results = super().handle(options)
 
         tf_files = self.get_file_list(options.paths)
@@ -82,7 +92,7 @@ class BlockDateHandler(TfPaths, Command):
             file = TfFile(file)
 
             for block in file.blocks:
-                if block.id.startswith(self.get_block_name()):
+                if block.id == self.get_block_name():
                     self.new_block(options, block)
 
         if not options.allow_failure and self._error:

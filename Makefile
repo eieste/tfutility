@@ -1,21 +1,12 @@
 .PHONY: clean virtualenv test docker dist dist-upload
 
 clean:
-	find . -name '*.py[co]' -delete
-	find . -name '__pycache__' -delete
-	rm -rf src/*.egg-info
-	rm -rf '.pytest_cache'
-	find . -name '.coverage' -delete
-	find . -name 'coverage.xml' -delete
-	find . -name 'package*.json' -delete
+	find src tests -name '__pycache__' -type d -prune -exec rm -rf {} +
+	rm -rf src/*.egg-info .pytest_cache .coverage coverage-report build dist
 
 virtualenv:
-	virtualenv --prompt '|> tfutility <| ' env
-	env/bin/pip install -r requirements-dev.txt
-	env/bin/python setup.py develop
-	@echo
-	@echo "VirtualENV Setup Complete. Now run: source env/bin/activate"
-	@echo
+	uv venv --allow-existing .venv
+	uv pip install --python .venv/bin/python -e '.[dev]'
 
 test:
 	python -m pytest \
@@ -25,13 +16,11 @@ test:
 		--cov-report=html:coverage-report \
 		tests/
 
-docker: clean
+docker:
 	docker build -t tfutility:latest .
 
-dist: clean
-	rm -rf dist/*
-	python setup.py sdist
-	python setup.py bdist_wheel
+dist:
+	python -m build
 
 dist-upload:
 	twine upload dist/*

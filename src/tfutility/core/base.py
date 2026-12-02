@@ -5,7 +5,7 @@ from tfutility.core.abstract import AbstractCommand
 
 
 class Command(AbstractCommand):
-    name = None
+    command_name = None
     help = None
 
     def _init(

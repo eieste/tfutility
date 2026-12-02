@@ -1,8 +1,12 @@
+import os
 import pathlib
+import stat
+import tempfile
 import re
 from collections import namedtuple
 
 import hcl2
+from hcl2.parser import hcl2 as hcl_parser
 
 from tfutility.contrib.deprecation import deprecated
 
@@ -55,7 +59,7 @@ class TfUtilityDecorator:
         """
         return self._name
 
-    def _parse(self, data: str):
+    def _parse(self, data: str | None):
         """
         Parses the given data string and returns a dictionary of key-value pairs
 
@@ -63,7 +67,7 @@ class TfUtilityDecorator:
         :return: A dictionary of key-value pairs
         """
         result = {}
-        for regfind in TfUtilityDecorator.PARAM_REGEX.findall(data):
+        for regfind in TfUtilityDecorator.PARAM_REGEX.findall(data or ""):
             result[regfind[0]] = regfind[1].strip('"')
         return result
 
@@ -132,7 +136,7 @@ class TfBlock:
     def __le__(self, other: "TfBlock") -> bool:
         if not isinstance(other, self.__class__):
             raise ValueError("Comparison only between TfBlock objects are allowed")
-        return self.start >= other.start
+        return self.start <= other.start
 
     def __ne__(self, other: "TfBlock") -> bool:
         if not isinstance(other, self.__class__):
@@ -215,13 +219,17 @@ class TfBlock:
         """
         line_nr = self._start_line - 2
         decorator_list = []
-        while self.tffile.lines[line_nr].strip().startswith("# @"):
+        while line_nr >= 0 and self.tffile.lines[line_nr].strip().startswith("# @"):
             found_decorator = self.tffile.lines[line_nr].strip()
             result = TfBlock.DECORATOR_REGEX.fullmatch(found_decorator)
+            if result is None:
+                raise ValueError(
+                    f"Invalid decorator at {self.tffile.path}:{line_nr + 1}"
+                )
             decorator_list.append(
-                TfUtilityDecorator(self, result.group(1), result.group(2))
+                TfUtilityDecorator(self, result.group(1), result.group(3))
             )
-            line_nr = -1
+            line_nr -= 1
 
         return decorator_list
 
@@ -230,7 +238,6 @@ class TfFile:
     def __init__(self, path: pathlib.Path, autoparse=True):
         self.path = path
         self._blocks = None
-        print(path)
         self._tf_file = self.read_tf(path)
         if autoparse:
             self.parse()
@@ -255,10 +262,13 @@ class TfFile:
         return self._tf_file
 
     def read_tf(self, path: pathlib.Path):
-        with path.open("r") as fobj:
-            lines = [line.rstrip() for line in fobj]
-            fobj.seek(0)
-            return OpendTfFile(path, lines, hcl2.load(fobj, with_meta=True))
+        with path.open("r", encoding="utf-8", newline="") as fobj:
+            self.original_text = fobj.read()
+        return OpendTfFile(
+            path,
+            self.original_text.splitlines(),
+            hcl2.loads(self.original_text.replace("\r\n", "\n"), with_meta=True),
+        )
 
     @staticmethod
     def _extend_name(previous_name: str, part: str):
@@ -272,31 +282,27 @@ class TfFile:
 
     def parse(self):
         self._blocks = []
-        for block_type, blocks in self._tf_file.parsed.items():
-            for block in blocks:
-                self._extract_blocks(block, block_type)
+        self._extract_blocks(self._tf_file.parsed, "")
 
     def _extract_blocks(self, blockdata: dict, name: str):
-        if isinstance(blockdata, dict) and any(
-            [key.startswith("__") for key in blockdata.keys()]
-        ):
-            elem_names = [key for key in blockdata.keys() if not key.startswith("__")]
+        if isinstance(blockdata, dict):
+            if "__start_line__" in blockdata and "__end_line__" in blockdata:
+                self._blocks.append(TfBlock(self, name, blockdata))
+                return
+            for key, value in blockdata.items():
+                self._extract_blocks(value, self._extend_name(name, key))
+        elif isinstance(blockdata, list):
+            for item in blockdata:
+                self._extract_blocks(item, name)
 
-            if len(elem_names) < 1:
-                new_name = ""
-            else:
-                new_name = elem_names[0]
-
-            self._blocks.append(
-                TfBlock(self, self._extend_name(name, new_name), blockdata)
-            )
-        else:
-            if isinstance(blockdata, list):
-                for blockdata in blockdata:
-                    self._extract_blocks(blockdata, name)
-            else:
-                for key, value in blockdata.items():
-                    self._extract_blocks(value, self._extend_name(name, key))
+    def syntax_blocks(self):
+        """Return top-level syntax blocks with source positions (HCL 4.3 API)."""
+        tree = hcl_parser.parse(self.original_text.replace("\r\n", "\n") + "\n")
+        return [
+            node
+            for node in tree.children[0].children
+            if getattr(node, "data", None) == "block"
+        ]
 
     def get_blocks_with_decorator(self, name: str):
         result = []
@@ -306,8 +312,44 @@ class TfFile:
                 result.append(block)
         return result
 
+    def write_text(self, text: str):
+        """Validate and replace a changed file without truncating the original."""
+        if text == self.original_text:
+            return
+        hcl2.loads(text.replace("\r\n", "\n"), with_meta=True)
+        path = self.path
+        if path.is_symlink():
+            raise ValueError(f"Refusing to rewrite symbolic link: {path}")
+        with path.open("r", encoding="utf-8", newline="") as fobj:
+            if fobj.read() != self.original_text:
+                raise ValueError(f"File changed since reading: {path}")
+        mode = stat.S_IMODE(path.stat().st_mode)
+        temporary = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                newline="",
+                dir=path.parent,
+                delete=False,
+            ) as fobj:
+                temporary = pathlib.Path(fobj.name)
+                fobj.write(text)
+                fobj.flush()
+                os.fsync(fobj.fileno())
+            temporary.chmod(mode)
+            temporary.replace(path)
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
+        self._tf_file = self.read_tf(path)
+        self.parse()
+
     def write_back(self):
-        with self.path.open("r+") as fobj:
-            fobj.truncate()
-            for line in self.tffile.lines:
-                fobj.write(f"{line}\n")
+        if self.lines == self.original_text.splitlines():
+            return
+        newline = "\r\n" if "\r\n" in self.original_text else "\n"
+        text = newline.join(self.lines)
+        if self.original_text.endswith(("\n", "\r")):
+            text += newline
+        self.write_text(text)

@@ -1,9 +1,22 @@
 services:
-
   app:
-    build:
-      context: ..
-      dockerfile: .devcontainer/Dockerfile
+    image: registry.gitlab.com/eieste/flatdev:a790d5fb8849cf3d180c520f07259bae27401bb8
+    init: true
+    working_dir: /workspace
+    environment:
+      FLATDEV_KEY_FILE: /run/flatdev/key
     volumes:
-      - ../:/workspace
-    # entrypoint: ["/entrypoint.sh sleep infinity"]
+      - type: bind
+        source: ..
+        target: /workspace
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../../flatdev/.runtime
+        target: /run/flatdev
+        read_only: true
+        bind:
+          create_host_path: false
+    # Keep SETUID/SETGID for flatdev's root bootstrap and user switch.
+    cap_drop: [ AUDIT_WRITE, CHOWN, DAC_OVERRIDE, FOWNER, FSETID, KILL, MKNOD, NET_BIND_SERVICE, NET_RAW, SETFCAP, SETPCAP, SYS_CHROOT ]
+    security_opt: [ no-new-privileges:true ]

@@ -10,18 +10,12 @@
 name: Upload Python Package
 
 on:
-  release:
-    types: [published,created]
-
-
-  workflow_run:
-    workflows: [release]
-    branches: [main]
-    types: 
-      - completed
-      
-permissions:
-  contents: read
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag created by semantic-release
+        required: true
+        type: string
 
 jobs:
   release-build:
@@ -29,10 +23,12 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.x"
+          python-version: "3.13"
           
       - name: Build release distributions
         run: |

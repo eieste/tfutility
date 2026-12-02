@@ -8,6 +8,7 @@ import sys
 from collections import namedtuple
 
 import argcomplete
+from lark.exceptions import LarkError
 
 import tfutility
 from tfutility.controllers.blockdate import ImportDateHandler, MovedDateHandler
@@ -75,8 +76,7 @@ class TfUtility:
         :type options: argparse.Namespace
         """
 
-        # set default loglevel to Info
-        options.verbose = 40 - (10 * options.verbose) if options.verbose > 0 else 0
+        options.verbose = max(logging.DEBUG, 30 - 10 * options.verbose)
         logging.basicConfig(
             level=options.verbose,
             format="%(asctime)s %(levelname)s: %(message)s",
@@ -85,16 +85,23 @@ class TfUtility:
         if options.version:
             print(tfutility.__version__)
             sys.exit(0)
+            return
 
-        flag_command_found = False
-        # find command which is used by user
-        for name, handler in self.commands.items():
-            if handler.handler_obj.itsme(options):
-                handler.handler_obj.handle(options)
-                flag_command_found = True
-
-        if not flag_command_found:
+        handler = self.commands.get(options.command)
+        if handler is None:
             log.error("tfutility: missing command")
+            sys.exit(2)
+            return
+        previous_level = log.level
+        try:
+            if getattr(options, "silent", False):
+                log.setLevel(logging.CRITICAL + 1)
+            handler.handler_obj.handle(options)
+        except (OSError, ValueError, LarkError) as exc:
+            log.error("%s", exc)
+            sys.exit(2)
+        finally:
+            log.setLevel(previous_level)
 
     def _init_parser(self) -> argparse.ArgumentParser:
         """Create the main Parser with all subparsers arguments"""

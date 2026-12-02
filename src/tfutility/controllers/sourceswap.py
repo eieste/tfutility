@@ -1,7 +1,9 @@
-# -*- coding: utf-8 -*-
+import difflib
 import enum
-import re
+import json
 import sys
+
+import hcl2
 
 from tfutility.core.base import Command
 from tfutility.core.tffile import TfFile
@@ -15,115 +17,163 @@ class SWITCH_DIRECTION(enum.Enum):
 
 class SourceSwapHandler(TfPaths, Command):
     command_name = "sourceswap"
-    help = "Allows to switch module Sources. Between a Local and Remote Path"
+    help = "Switch decorated module sources between local and remote paths"
 
     def add_arguments(self, parser):
         parser = super().add_arguments(parser)
         parser.add_argument(
             "-s",
             "--switch-to",
-            type=str,
             choices=["l", "r", "local", "remote"],
-            help="Define to which reference all decorated modules should be swapped",
+            required=True,
+            help="Target module source",
+        )
+        mode = parser.add_mutually_exclusive_group()
+        mode.add_argument(
+            "--dry-run", action="store_true", help="Show changes without writing"
+        )
+        mode.add_argument(
+            "--check",
+            action="store_true",
+            help="Exit 1 if changes are needed; never write",
+        )
+        mode.add_argument(
+            "--diff", action="store_true", help="Show a unified diff without writing"
         )
         return parser
 
-    def block_switch_to(self, options, block, dec, switch_to):
-        lines = block.tffile.lines
-        source_line = -1
-        version_line = -1
-        source_indent = ""
-        for li in range(block.start, block.end):
-            cline = lines[li]
+    @staticmethod
+    def _attribute_edits(text, syntax, dec, direction):
+        body = next(
+            child for child in syntax.children if getattr(child, "data", None) == "body"
+        )
+        attrs = {}
+        for node in body.children:
+            if getattr(node, "data", None) == "attribute":
+                key = str(node.children[0].children[0])
+                if key in attrs and key in ("source", "version"):
+                    raise ValueError(f"Duplicate module attribute: {key}")
+                attrs[key] = node
+        source = attrs.get("source")
+        if source is None:
+            raise ValueError("Module has no source attribute")
+        version = attrs.get("version")
+        remote = direction is SWITCH_DIRECTION.TO_REMOTE
+        target = dec.parameter("remote_source" if remote else "local_source")
+        edits = []
 
-            tf_key = re.match(r"(\s*)(\S*)\s*\=\s*.*", cline)
-            if tf_key is None:
-                continue
-
-            if tf_key.group(2) == "source":
-                source_line = li
-                source_indent = tf_key.group(1)
-            elif tf_key.group(2) == "version":
-                version_line = li
-
-        if switch_to is SWITCH_DIRECTION.TO_REMOTE:
-            remote_source = dec.parameter("remote_source")
-            remote_version = dec.parameter("remote_version")
-
-            block.tffile.lines[source_line] = re.sub(
-                r"source\s*\=\s*\"(.*)\"",
-                f'source = "{remote_source}"',
-                block.tffile.lines[source_line],
+        def replace_value(node, value):
+            expression = node.children[-1]
+            edits.append(
+                (
+                    expression.meta.start_pos,
+                    expression.meta.end_pos,
+                    json.dumps(value, ensure_ascii=False),
+                )
             )
 
-            if version_line == -1:
-                block.tffile.lines.insert(
-                    source_line, f'{source_indent}version = "{remote_version}"'
-                )
+        replace_value(source, target)
+        if remote:
+            target_version = dec.parameter("remote_version")
+            if version is not None:
+                replace_value(version, target_version)
             else:
-                block.tffile.lines[source_line] = re.sub(
-                    r"version\s*\=\s*\"(.*)\"",
-                    f'version = "{remote_version}"',
-                    block.tffile.lines[source_line],
+                pos = source.meta.start_pos
+                line_start = text.rfind("\n", 0, pos) + 1
+                prefix = text[line_start:pos]
+                newline = "\r\n" if "\r\n" in text else "\n"
+                indent = prefix if not prefix.strip() else "  "
+                value = f"version = {json.dumps(target_version, ensure_ascii=False)}"
+                insertion = value + newline + indent
+                if prefix.strip():
+                    insertion = newline + indent + insertion
+                edits.append((pos, pos, insertion))
+        elif version is not None:
+            start, end = version.meta.start_pos, version.meta.end_pos
+            line_start = text.rfind("\n", 0, start) + 1
+            line_end = text.find("\n", end)
+            if (
+                line_end != -1
+                and not text[line_start:start].strip()
+                and not text[end:line_end].strip()
+            ):
+                start, end = line_start, line_end + 1
+            edits.append((start, end, ""))
+        return edits
+
+    def plan(self, file, direction):
+        edits = []
+        normalized = file.original_text.replace("\r\n", "\n")
+        syntax_by_line = {node.meta.line: node for node in file.syntax_blocks()}
+        for block in file.get_blocks_with_decorator(self.get_command_name()):
+            dec = block.get_decorator(self.get_command_name())
+            if not all(
+                dec.parameter(key)
+                for key in ("remote_source", "remote_version", "local_source")
+            ):
+                raise ValueError(
+                    f"{file.path}:{block.start}: Decorator requires the parameters remote_source, remote_version, local_source"
                 )
-
-        else:
-            local_source = dec.parameter("local_source")
-            block.tffile.lines[source_line] = re.sub(
-                r"source\s*\=\s*\"(.*)\"",
-                f'source = "{local_source}"',
-                block.tffile.lines[source_line],
-            )
-
-            if version_line > 0:
-                del block.tffile.lines[version_line]
-
-    def get_decorator(self, block):
-        dec = block.get_decorator(self.get_command_name())
-        for param_key in ["remote_source", "remote_version", "local_source"]:
-            if not dec.parameter(param_key):
-                return False
-
-        return dec
+            if not block.id.startswith("module."):
+                raise ValueError(
+                    f"{file.path}:{block.start}: sourceswap is only allowed on module blocks"
+                )
+            try:
+                edits.extend(
+                    self._attribute_edits(
+                        normalized, syntax_by_line[block.start], dec, direction
+                    )
+                )
+            except (KeyError, ValueError) as exc:
+                raise ValueError(f"{file.path}:{block.start}: {exc}") from exc
+        text = file.original_text
+        # Map normalized parser positions back to the original newline sequences.
+        offsets = [0]
+        raw_pos = 0
+        while raw_pos < len(text):
+            raw_pos += 2 if text.startswith("\r\n", raw_pos) else 1
+            offsets.append(raw_pos)
+        for start, end, replacement in sorted(edits, reverse=True):
+            if "\r\n" in file.original_text:
+                replacement = replacement.replace("\n", "\r\n")
+            text = text[: offsets[start]] + replacement + text[offsets[end] :]
+        hcl2.loads(text.replace("\r\n", "\n"), with_meta=True)
+        return text
 
     def handle(self, options):
-        if not options.switch_to:
-            self.get_logger().error(
-                "Please use --switch-to argument with the keywords local or remote"
-            )
+        direction = (
+            SWITCH_DIRECTION.TO_LOCAL
+            if options.switch_to in ("l", "local")
+            else SWITCH_DIRECTION.TO_REMOTE
+        )
+        plans = []
+        try:
+            for path in self.get_file_list(options.paths):
+                file = TfFile(path)
+                text = self.plan(file, direction)
+                if text != file.original_text:
+                    if path.is_symlink() and not (
+                        options.dry_run or options.diff or options.check
+                    ):
+                        raise ValueError(f"Refusing to rewrite symbolic link: {path}")
+                    plans.append((file, text))
+        except ValueError as exc:
+            self.get_logger().error("%s", exc)
             sys.exit(1)
 
-        switch_to = SWITCH_DIRECTION.TO_REMOTE
-        if options.switch_to in ["local", "l"]:
-            switch_to = SWITCH_DIRECTION.TO_LOCAL
-
-        tf_files = self.get_file_list(options.paths)
-        precheck_error = False
-        for file in tf_files:
-            file = TfFile(file)
-
-            for block in file.get_blocks_with_decorator(self.get_command_name()):
-                dec = self.get_decorator(block)
-                if dec is False:
-                    precheck_error = True
-                    self.get_logger().error(
-                        "Decorator {} {}:{} requires the parameters remote_source, remote_version, local_source".format(
-                            self.get_command_name(), file.path, block.start
-                        )
+        for file, text in plans:
+            if options.diff or options.dry_run:
+                sys.stdout.writelines(
+                    difflib.unified_diff(
+                        file.original_text.splitlines(keepends=True),
+                        text.splitlines(keepends=True),
+                        fromfile=str(file.path),
+                        tofile=str(file.path),
                     )
-
-                if not block.id.startswith("module."):
-                    precheck_error = True
-                    self.get_logger().error(
-                        "Decorator {} {}:{} is used on an invalid block. It is only allowd to use sourceswap on module blocks".format(
-                            self.get_command_name(), file.path, block.start
-                        )
-                    )
-
-            if precheck_error:
-                sys.exit(1)
-
-            for block in file.get_blocks_with_decorator(self.get_command_name()):
-                dec = self.get_decorator(block)
-                self.block_switch_to(options, block, dec, switch_to)
-            file.write_back()
+                )
+            elif options.check:
+                self.get_logger().warning("Source change needed: %s", file.path)
+            else:
+                file.write_text(text)
+        if options.check and plans:
+            sys.exit(1)

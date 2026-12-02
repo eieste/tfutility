@@ -17,6 +17,64 @@ For all of these Functions, show the Samples Below or read the [Documentation](h
 
 ## Setup
 
+### Development with flatdev
+
+The Dev Container uses a published `flatdev` image. Requirements: Linux amd64,
+Docker Compose, VS Code with Dev Containers, and the `flatdev` checkout next to
+this repository (`../flatdev`). No local image build is configured.
+
+Set `FLATDEV_IMAGE` to the full registry image reference, including a tag or
+digest, in the environment used to launch VS Code. For example, after replacing
+the placeholder with a real image reference:
+
+```sh
+export FLATDEV_IMAGE='<registry>/<namespace>/flatdev:<commit-sha>'
+code .
+```
+
+Then run **Dev Containers: Rebuild and Reopen in Container**. There is deliberately
+no default image reference; Compose fails with an explanation if `FLATDEV_IMAGE`
+is unset or empty. The referenced image must include flatdev's CA bootstrap and
+the `vscode` user, Python, uv, and make. The current flatdev Dockerfile already
+provides these tools; no additional system packages are required for tfutility.
+
+The host initialization refreshes the gateway key via
+`python3 ../flatdev/bin/flatdev.py key`, with its runtime directory fixed to
+`../flatdev/.runtime`. This directory is mounted read-only; host AI-client
+configuration directories and the Docker
+socket are not mounted. Without `flatos-ai-key` or a key in the host keyring,
+development still works, but flatdev's AI clients cannot make model calls.
+The shared key remains in `../flatdev/.runtime/key` after the Dev Container stops;
+see flatdev's README for its lifecycle and security limitations. Removing or
+refreshing it also affects other containers using the same directory.
+
+The container retains flatdev's entrypoint for CA setup and runs editor commands
+as `vscode`. On creation, uv installs `.[dev]` into `/workspace/.venv` using the
+image's `/usr/bin/python3`, rather than the previous Python 3.12 image. The
+environment is selected for Python tooling and added to terminal `PATH`.
+Project packages are not installed into system Python. Rebuilds can reuse an
+existing `.venv` without deleting it. After changing project dependencies, run:
+
+```sh
+uv pip install --python .venv/bin/python -e '.[dev]'
+```
+
+Run checks inside the container:
+
+```sh
+make test
+make -C docs html SPHINXOPTS="-W"
+pre-commit run --all-files
+```
+
+For a local development environment without flatdev, use Python 3.13 or 3.14
+and run `make virtualenv`, then `source .venv/bin/activate`. Run `make dist`
+to build a wheel and source distribution.
+Root-owned artifacts from the old container, especially `src/tfutility.egg-info`,
+can prevent the editable install as `vscode`; correct their ownership on the host
+before reopening the container if uv reports a permission or timestamp error.
+GitHub Actions and the application Dockerfile remain independent of flatdev.
+
 ### Install via PIP
 
 Install tfutility via pip
@@ -59,7 +117,7 @@ Its possible to attach the suffix `-docker` to each hook to use precommit docker
 Run the following command to setup a bash autocompletion for this command
 
 ```bash
-register-python-argcomplete tfutilty > /etc/bash_completion.d/tfutilty
+register-python-argcomplete tfutility > /etc/bash_completion.d/tfutility
 ```
 
 ## Quick-Reference
@@ -90,7 +148,7 @@ you can also overwrite the expire date with your own duration like:
 ```bash
 tfutility importdate --expire-after 60 /workspace
 ```
-The `--expire-after` value is in Days.
+The `--expire-after` value is in days and overrides `expire`. Dates use `DD-MM-YYYY`; a block is expired on its expiry date.
 
 If --allow-failure is not set the Application wil exit with `exitcode` 1
 and without --silent it logs all expired imports
@@ -123,8 +181,8 @@ This command allows to swap between remote and local sources.
 
 ```terraform
 
-    # @sourceswap(remote_version="0.0.1", remote_source="example.com/examplemodule/local", source="../../examplemodule")
-    module {
+    # @sourceswap(remote_version="0.0.1", remote_source="example.com/team/examplemodule/aws", local_source="../../examplemodule")
+    module "example" {
         source = "../../examplemodule"
     }
 
@@ -133,9 +191,24 @@ This command allows to swap between remote and local sources.
 To Swap all Sources in your workspace you can execute the following command
 
 ```bash
-tfutility sourceswap --swap-to local /workspace
-tfutility sourceswap --swap-to remote /workspace
+tfutility sourceswap --switch-to local /workspace
+tfutility sourceswap --switch-to remote /workspace
 ```
+
+Preview or check without modifying files:
+
+```bash
+tfutility sourceswap --switch-to remote --dry-run /workspace
+tfutility sourceswap --switch-to remote --diff /workspace
+tfutility sourceswap --switch-to remote --check /workspace
+```
+
+`--dry-run` and `--diff` display proposed changes. `--check` exits with 1 if
+a change is needed. All input files are parsed before writing; changes are
+validated and each modified file is replaced atomically. This is not a
+transaction across multiple files. Unchanged files are not rewritten.
+`@sourceswap` currently requires all three parameters and targets versioned
+registry modules.
 
 
 
@@ -146,14 +219,24 @@ Decorator in Terraform
 
 ```terraform
 
-    # @forceremotecheck
-    module {
-        source = "../
+    # @forcedremotesource
+    module "example" {
+        source = "../module"
     }
 
 ```
 
-Execute the following command to check if all module blocks has an remote source.
+Check decorated modules for remote sources. Registry addresses require a `version`; Git and HTTP sources do not. This is a static check, not a network lookup or full Terraform validation.
 ```bash
 tfutility forcedremotesource /workspace
 ```
+
+## CLI exit codes
+
+- `0`: successful operation or successful preview.
+- `1`: policy violation, invalid source-swap configuration, or changes required in check mode.
+- `2`: invalid CLI arguments, unreadable input, or HCL parsing error.
+
+Directory inputs are searched recursively for `.tf` files; hidden paths are
+excluded and overlapping inputs are deduplicated. `--allow-failure` suppresses
+policy failures, not input/parse errors.

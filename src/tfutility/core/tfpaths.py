@@ -23,7 +23,7 @@ class TfPaths(AbstractCommand):
             "paths",
             nargs="+",
             type=pathlib.Path,
-            help="Path to one or more TF-Files. Its also Possible to set a folder. It searches only *.tf files",
+            help="One or more Terraform files or directories (only files ending in .tf)",
         )
         return parser
 
@@ -39,7 +39,9 @@ class TfPaths(AbstractCommand):
         if not path.exists():
             raise PathIsNotValid("Path does not exist")
         if path.is_dir():
-            return list(path.glob(self.__class__.SEARCH_GLOB))
+            return sorted(path.glob(self.__class__.SEARCH_GLOB))
+        if not path.is_file() or path.suffix != ".tf":
+            raise PathIsNotValid(f"Not a Terraform file: {path}")
         return [path]
 
     def get_file_list(self, paths: list[pathlib.Path]) -> list[pathlib.Path]:
@@ -52,12 +54,17 @@ class TfPaths(AbstractCommand):
         :rtype: list[pathlib.Path]
         """
         file_list = []
+        seen = set()
         for p in paths:
-            file_list += [
-                f
-                for f in self._get_files_from_path(p)
-                if "/." not in f.absolute().as_posix()
-            ]
+            for f in self._get_files_from_path(p):
+                if not f.is_file() or any(
+                    part.startswith(".") for part in f.absolute().parts
+                ):
+                    continue
+                resolved = f.resolve()
+                if resolved not in seen:
+                    seen.add(resolved)
+                    file_list.append(f)
 
         if len(file_list) <= 0:
             self.get_logger().warning(

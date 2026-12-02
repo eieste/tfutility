@@ -1,5 +1,5 @@
 -   id: check-forcedremotesource
-    name: forcedremoutesources
+    name: forcedremotesource
     description: Check if all modules hase remote sources.
     entry: tfutility
     args: ["forcedremotesource"]
@@ -7,7 +7,7 @@
     files: (\.tf)$
 
 -   id: check-moveddate
-    name: forcedremoutesources
+    name: forcedremotesource
     description: Check if all moved blocks has dates defined.
     entry: tfutility
     args: ["moveddate"]
@@ -27,7 +27,7 @@
     description: Check if all modules hase remote sources
     args: ["forcedremotesource"]
     language: docker_image
-    entry: ghcr.io/eieste/tfutility:1.1.1
+    entry: ghcr.io/eieste/tfutility:1.2.1
     files: (\.tf)$
 
 -   id: check-importdate-docker
@@ -35,13 +35,13 @@
     description: Check if import block has decorated dates
     args: ["importdate"]
     language: docker_image
-    entry: ghcr.io/eieste/tfutility:1.1.1
+    entry: ghcr.io/eieste/tfutility:1.2.1
     files: (\.tf)$
 
--   id: check-movedate-docker
-    name: movedate
+-   id: check-moveddate-docker
+    name: moveddate
     description: Check if moved block has decorated dates
-    args: ["movedate"]
+    args: ["moveddate"]
     language: docker_image
-    entry: ghcr.io/eieste/tfutility:1.1.1
+    entry: ghcr.io/eieste/tfutility:1.2.1
     files: (\.tf)$

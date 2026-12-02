@@ -25,8 +25,8 @@ def test_filemetadata_extract_blocks_simple(mocker):
         },
         "",
     )
-    targets = ["terraform.required_providers"]
-    assert all([block.id in targets for block in fm._blocks])
+    targets = ["terraform"]
+    assert [block.id for block in fm._blocks] == targets
 
 
 def test_filemetadata_extract_blocks_more(mocker):
@@ -38,15 +38,15 @@ def test_filemetadata_extract_blocks_more(mocker):
 
     fm._extract_blocks(data, "")
     targets = [
-        "terraform.required_providers",
+        "terraform",
         "provider.aws",
         "resource.aws_s3_bucket.example",
         "resource.aws_s3_bucket_object.object2",
-        "module.testmodule_localsource.source",
-        "module.testmodule_remotesource.source",
+        "module.testmodule_localsource",
+        "module.testmodule_remotesource",
         "moved",
     ]
-    assert all([block.id in targets for block in fm._blocks])
+    assert [block.id for block in fm._blocks] == targets
 
 
 def test_find_decorators_nothing_found(mocker):

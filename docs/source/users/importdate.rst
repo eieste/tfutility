@@ -32,7 +32,7 @@ Terraform
 .. code-block:: hcl
    :linenos:
 
-   # @importdate(start="01-01-1970")
+   # @importdate(create="01-01-1970")
    import {
       to = ""
       id = ""
@@ -41,20 +41,22 @@ Terraform
 .. code-block:: hcl
    :linenos:
 
-   # @importdate(start="01-01-1970", expire="19-01-2038")
+   # @importdate(create="01-01-1970", expire="19-01-2038")
    import {
       to = ""
       id = ""
    }
 
 you can also overwrite the expire date with your own duration like:
-```bash
-tfutility moveddate --expire-after 60 /workspace
-```
-The `--expire-after` value is in Days.
+.. code-block:: bash
 
-If --allow-failure is not set the Application wil exit with `exitcode` 1
-and without --silent it logs all expired moved blocks
+   tfutility importdate --expire-after 60 /workspace
+
+The ``--expire-after`` value is in days and overrides ``expire``.
+Dates use ``DD-MM-YYYY``; a block expires on its expiry date.
+
+If --allow-failure is not set the Application wil exit with ``exitcode`` 1
+and without --silent it logs all expired import blocks
 
 
 

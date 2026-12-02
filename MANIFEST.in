@@ -1,6 +1,2 @@
-recursive-include *.py
-include setup.cfg
 include README.md CHANGELOG.md LICENSE
-include *.txt
-recursive-include src/tfutility/templates *
-recursive-include src/tfutility *
+recursive-include tests/testcode *.tf

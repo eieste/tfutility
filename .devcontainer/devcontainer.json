@@ -1,10 +1,22 @@
 {
+  "name": "tfutility (flatdev)",
   "service": "app",
   "dockerComposeFile": "./docker-compose.yaml",
   "workspaceFolder": "/workspace",
-  "postStartCommand": "pip install -e .",
+  "shutdownAction": "stopCompose",
+  "overrideCommand": false,
+  "remoteUser": "vscode",
+  "initializeCommand": "FLATDEV_RUNTIME_DIR=\"${localWorkspaceFolder}/../flatdev/.runtime\" python3 \"${localWorkspaceFolder}/../flatdev/bin/flatdev.py\" key",
+  "postCreateCommand": "uv venv --allow-existing --python /usr/bin/python3 .venv && uv pip install --python .venv/bin/python -e '.[dev]'",
+  "remoteEnv": {
+    "VIRTUAL_ENV": "/workspace/.venv",
+    "PATH": "/workspace/.venv/bin:${containerEnv:PATH}"
+  },
   "customizations": {
     "vscode": {
+      "settings": {
+        "python.defaultInterpreterPath": "/workspace/.venv/bin/python"
+      },
       "extensions": [
         "hashicorp.terraform",
         "ms-azuretools.vscode-docker",
@@ -14,4 +26,4 @@
       ]
     }
   }
-  }
+}

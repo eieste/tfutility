@@ -1,17 +1,19 @@
 [build-system]
-requires = ["setuptools", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "tfutility"
 description = "TfUtility provides different tools for Terraform Developers"
 dynamic = ["version"]
+requires-python = ">=3.13"
 readme = { file = 'README.md', content-type = 'text/markdown' }
-license = { file = 'LICENSE' }
+license = "AGPL-3.0-or-later"
+license-files = ["LICENSE"]
 authors = [{ name = "Stefan Eiermann", email = "stefan.eiermann@eneka.de" }]
 dependencies = [
   "python-hcl2==4.3.5",
-  "argcomplete==3.5.1",
+  "argcomplete>=3.5.1,<4",
 ]
 classifiers = [
   "Development Status :: 4 - Beta",
@@ -20,19 +22,17 @@ classifiers = [
   "Intended Audience :: System Administrators",
   "Topic :: Software Development :: Build Tools",
 
-  # Pick your license as you wish (see also "license" above)
-  "License :: OSI Approved :: GNU Affero General Public License v3 or later (AGPLv3+)",
-
   # Specify the Python versions you support here
-  "Programming Language :: Python :: 3.10",
-  "Programming Language :: Python :: 3.11",
-  "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
 ]
 
 [tool.setuptools]
-packages = ["tfutility"]
 package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["tfutility*"]
 
 [tool.setuptools.dynamic]
 version = {attr = "tfutility.__version__"}
@@ -50,12 +50,13 @@ dev = [
   "sphinx-autobuild==2024.10.3",
   "sphinx-toolbox==3.8.1",
   "sphinx-rtd-theme==3.0.2",
-  "setuptools>=70.0.0"
+  "setuptools>=77",
+  "build>=1.2,<2"
   ]
 
 [tool.black]
 line-length = 88
-target-version = ["py38", "py39"]
+target-version = ["py313"]
 include = '\.pyi?$'
 exclude = '''
 /(
@@ -65,7 +66,7 @@ exclude = '''
   | \.tox
   | \.venv
   | _build
-  | buck-outpython-hcl2==4.3.5
+  | buck-out
   | build
   | dist
 )/
@@ -88,7 +89,7 @@ extend-ignore = "E203, W503"
 branch = true
 #include = ["src/tfutility/*"]
 # command_line = "-m unittest discover -s tests/"
-source = ["."]
+source = ["tfutility"]
 
 [project.scripts]
 tfutility = "tfutility.main:main"
@@ -100,3 +101,6 @@ Homepage = "https://github.com/eieste/tfutility/"
 Documentation = "https://eieste.github.io/tfutility/"
 Repo = "https://github.com/eieste/tfutility"
 Issues = "https://github.com/eieste/tfutility/issues"
+
+[tool.ruff]
+target-version = "py313"

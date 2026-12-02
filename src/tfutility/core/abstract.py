@@ -11,6 +11,9 @@ class AbstractCommand:
     An abstract class definition for custom CLI Commands
     """
 
+    command_name = None
+    help = None
+
     def __init__(
         self, parent: "tfutility.main.TfUtility", parser: argparse.ArgumentParser
     ):
@@ -71,4 +74,4 @@ class AbstractCommand:
         return False
 
     def handle(self, option):
-        raise NotImplementedError("Please implement this method in {self.__class__}")
+        raise NotImplementedError(f"Please implement this method in {self.__class__}")

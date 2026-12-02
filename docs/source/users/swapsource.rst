@@ -2,30 +2,26 @@
 Swap Source
 ===========
 
-
-
-
-Terraform
-=========
-
+Switch decorated modules between a local source and a versioned registry module.
 
 .. code-block:: hcl
-   :linenos:
 
-   # @swapsource(remote_source="", remote_version="", local_source="")
-   module {
-      source = ""
+   # @sourceswap(remote_source="example.com/team/module/aws", remote_version="1.0", local_source="../module")
+   module "example" {
+      source = "../module"
    }
 
+Preview changes without writing with ``--dry-run`` or ``--diff``. Use
+``--check`` in CI to exit with status 1 when a switch is needed.
 
-.. code-block:: hcl
-   :linenos:
+.. code-block:: bash
 
-   # @swapsource(remote_source="", remote_version="", local_source="")
-   module {
-      source = ""
-      version = ""
-   }
+   tfutility sourceswap --switch-to remote --diff .
+   tfutility sourceswap --switch-to remote --check .
+   tfutility sourceswap --switch-to remote .
+
+All files are checked before modification. Each changed file is replaced
+atomically; changes across multiple files are not transactional.
 
 .. argparse::
    :module: tfutility.main
