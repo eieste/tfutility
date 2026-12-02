@@ -12,4 +12,4 @@ Usage Guide
    ./moveddate.rst
    ./precommit.rst
    ./swapsource.rst
-
+   ./policy.rst

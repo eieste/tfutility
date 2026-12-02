@@ -7,7 +7,7 @@
   "overrideCommand": false,
   "remoteUser": "vscode",
   "initializeCommand": "FLATDEV_RUNTIME_DIR=\"${localWorkspaceFolder}/../flatdev/.runtime\" python3 \"${localWorkspaceFolder}/../flatdev/bin/flatdev.py\" key",
-  "postCreateCommand": "uv venv --allow-existing --python /usr/bin/python3 .venv && uv pip install --python .venv/bin/python -e '.[dev]'",
+  "postCreateCommand": "uv sync --locked --extra dev --python /usr/bin/python3",
   "remoteEnv": {
     "VIRTUAL_ENV": "/workspace/.venv",
     "PATH": "/workspace/.venv/bin:${containerEnv:PATH}"

@@ -1,7 +1,7 @@
 import sys
-from datetime import date, datetime, timedelta
 
 from tfutility.core.base import Command
+from tfutility.core.policy import date_rule
 from tfutility.core.tffile import TfFile
 from tfutility.core.tfpaths import TfPaths
 
@@ -35,49 +35,11 @@ class BlockDateHandler(TfPaths, Command):
         return self.block_name
 
     def new_block(self, options, block):
-        file_path = block.tffile.path
-
-        dec = block.get_decorator(self.get_command_name())
-
-        if dec is None:
+        for finding in date_rule(
+            block, self.get_command_name(), expire_after=options.expire_after
+        ):
             self._error = True
-            block_name = self.get_block_name()
-            self.get_logger().error(
-                "Missing {} Decorator above block '{}' in file {}:{}".format(
-                    self.get_command_name(), block_name, file_path, block.start
-                )
-            )
-        else:
-            try:
-                created = datetime.strptime(
-                    dec.parameter("create") or "", "%d-%m-%Y"
-                ).date()
-                if options.expire_after is not None:
-                    expires = created + timedelta(days=options.expire_after)
-                elif dec.parameter("expire"):
-                    expires = datetime.strptime(
-                        dec.parameter("expire"), "%d-%m-%Y"
-                    ).date()
-                else:
-                    return
-            except (ValueError, OverflowError) as exc:
-                self._error = True
-                self.get_logger().error(
-                    "Invalid %s date in %s:%s: %s",
-                    self.get_command_name(),
-                    file_path,
-                    block.start,
-                    exc,
-                )
-                return
-            if date.today() >= expires:
-                self._error = True
-                self.get_logger().error(
-                    "%s Block expired in file: %s:%s",
-                    self.get_command_name(),
-                    file_path,
-                    block.start,
-                )
+            self.get_logger().error("%s", finding.message)
 
     def handle(self, options):
         self._error = False

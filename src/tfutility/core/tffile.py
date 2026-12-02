@@ -1,14 +1,12 @@
 import os
 import pathlib
+import re
 import stat
 import tempfile
-import re
 from collections import namedtuple
 
-import hcl2
-from hcl2.parser import hcl2 as hcl_parser
-
 from tfutility.contrib.deprecation import deprecated
+from tfutility.core.hcl import body_blocks, parse_hcl, syntax_tree
 
 OpendTfFile = namedtuple("OpendTfFile", ("path", "lines", "parsed"))
 
@@ -267,7 +265,7 @@ class TfFile:
         return OpendTfFile(
             path,
             self.original_text.splitlines(),
-            hcl2.loads(self.original_text.replace("\r\n", "\n"), with_meta=True),
+            parse_hcl(self.original_text),
         )
 
     @staticmethod
@@ -296,13 +294,8 @@ class TfFile:
                 self._extract_blocks(item, name)
 
     def syntax_blocks(self):
-        """Return top-level syntax blocks with source positions (HCL 4.3 API)."""
-        tree = hcl_parser.parse(self.original_text.replace("\r\n", "\n") + "\n")
-        return [
-            node
-            for node in tree.children[0].children
-            if getattr(node, "data", None) == "block"
-        ]
+        """Return top-level syntax blocks with source positions."""
+        return body_blocks(syntax_tree(self.original_text).children[0])
 
     def get_blocks_with_decorator(self, name: str):
         result = []
@@ -316,7 +309,7 @@ class TfFile:
         """Validate and replace a changed file without truncating the original."""
         if text == self.original_text:
             return
-        hcl2.loads(text.replace("\r\n", "\n"), with_meta=True)
+        parse_hcl(text)
         path = self.path
         if path.is_symlink():
             raise ValueError(f"Refusing to rewrite symbolic link: {path}")

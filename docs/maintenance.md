@@ -23,20 +23,35 @@
 
 Original baseline: 25 passed, 2 failed under Python 3.13.5. After the update: 45 passed, 86% branch-inclusive coverage; Ruff checks and formatting passed. Sphinx built with `-W`. Wheel and source distribution built offline; the wheel was installed into a separate environment and CLI help and version verified.
 
-Python 3.14, Docker image builds, pre-commit integration and GitHub release/publishing jobs still need live validation. No release was published. Dependency CVE status has not been checked against a current advisory database.
+Docker image builds, pre-commit hook execution and GitHub release/publishing jobs still need live validation. No release was published. See the dependency update below for Python 3.14 and advisory verification.
 
 ## Remaining maintenance work
 
-- Upgrade python-hcl2 independently: it is still pinned to 4.3.5 because source positions depend on its parser API. Add a representative Terraform/OpenTofu syntax corpus before migrating. Modernize and lock the development dependency set after testing on both Python versions.
+- Keep the HCL parser on the tested 8.2 minor series and extend the syntax corpus before upgrading to a new minor or major version. Review lockfile updates and run the complete test matrix.
 - Confirm the release workflow in a controlled release, including GitHub repository permissions and the existing PyPI trusted publishing environment. Decide whether to add a documented manual republish procedure. Update semantic-release and action versions after checking compatibility.
 - Resolve the existing flatdev documentation/configuration discrepancy: the README describes a required `FLATDEV_IMAGE` environment variable, while the current Compose file specifies an image directly. The existing local Dev Container changes were not modified.
 - File replacement is atomic per file, not across a set of files. Preserve permissions but do not claim preservation of all filesystem metadata. Consider a rollback strategy and further symlink/permission tests if needed.
 - Remote-source checks are static heuristics, not full validation of module addresses or a guarantee of version pinning. Define supported address forms and test them explicitly.
 
-## Proposed features (not implemented)
+## Feature roadmap
 
 1. JSON and SARIF diagnostics with stable rule IDs, file and line information for integration with CI and editors.
 2. Project configuration for exclusions, date policies and module source rules, with a single command to run all checks.
 3. Separate source pinning rule for Git refs and registry version constraints, plus an optional policy for allowed registry hosts.
 4. An inventory and expiry report for modules, import and moved blocks; never automatically remove infrastructure migration blocks based on age alone.
 5. Support for additional Terraform/OpenTofu block types and syntax, with an explicit compatibility matrix and fixture-based tests.
+
+## Dependency update (2026-12-02)
+
+- Migrated python-hcl2 from 4.3.5 to 8.2.0, using its public parse-tree and serialization APIs. The new adapter restores block locations from syntax nodes because the new serialization API did not emit them in the tested cases. The compatibility corpus exercises nested blocks, expressions, heredocs, comments, and inline module blocks.
+- Updated argcomplete, pytest, pytest-cov, pytest-mock, coverage, pre-commit and Sphinx packages. The `uv.lock` file records direct and transitive dependencies. The published package keeps compatibility ranges, while development and CI use locked versions.
+- `make audit` uses uv's OSV advisory integration. On 2026-12-02 it reported no known vulnerabilities or adverse project statuses in 81 dependency packages for each supported Python version. This is a point-in-time advisory check, not a security guarantee.
+- Verified 49 tests on Python 3.13.5 and 3.14.10; 87% branch-inclusive coverage on 3.13. Sphinx 9.2 built with warnings treated as errors. Built and installed the wheel in isolation; source-swap check correctly returned 1 for a fixture needing changes.
+- Remaining: validate GitHub Actions and Docker builds live, review unlocked build-system and container dependencies separately, and extend the Terraform/OpenTofu syntax corpus for future parser updates.
+
+## Policy and GitHub backlog update
+
+- Implemented `check`, strict `.tfutility.toml` configuration, JSON and SARIF diagnostics, optional `modulepin` and `registryhosts` rules, and read-only `inventory` with effective migration expiry and status. Existing standalone checks use shared rule functions. Arbitrary third-party plugin loading is not implemented; extend the built-in policy layer first.
+- GitHub issue #1: preserve inline version comments across local/remote source swaps. Implemented for standalone version attributes with HCL `#` or `//` inline comments, using a temporary marker. Tested LF and CRLF, repeated local swaps, and restoration.
+- Open Dependabot PRs #33 (pre-commit), #36 (coverage), #37 (python-hcl2), #38 (pytest), #39 (argcomplete) propose older versions than the locally tested dependency update. They are superseded locally; recommend closing them after the replacement changes are merged. No GitHub issues or PRs have been modified.
+- Remaining: expand address classification and syntax compatibility tests, validate SARIF ingestion and release workflows in GitHub, and decide whether external plugin support is needed.

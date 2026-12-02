@@ -12,7 +12,9 @@ from lark.exceptions import LarkError
 
 import tfutility
 from tfutility.controllers.blockdate import ImportDateHandler, MovedDateHandler
+from tfutility.controllers.check import CheckHandler
 from tfutility.controllers.forcedremotesource import ForcedRemoteSourceHandler
+from tfutility.controllers.inventory import InventoryHandler
 from tfutility.controllers.sourceswap import SourceSwapHandler
 
 HandlerInfo = namedtuple("HandlerInfo", ("handler_cls", "handler_obj", "init_parser"))
@@ -29,6 +31,8 @@ class TfUtility:
         ImportDateHandler,
         MovedDateHandler,
         SourceSwapHandler,
+        CheckHandler,
+        InventoryHandler,
     ]
 
     def __init__(self):

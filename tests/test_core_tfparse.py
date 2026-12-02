@@ -2,8 +2,7 @@
 import pathlib
 import tempfile
 
-import hcl2
-
+from tfutility.core.hcl import parse_hcl
 from tfutility.core.tffile import OpendTfFile, TfBlock, TfFile
 
 
@@ -34,7 +33,7 @@ def test_filemetadata_extract_blocks_more(mocker):
     fm = TfFile("")
 
     with open("./tests/testcode/main.tf", "r") as fobj:
-        data = hcl2.load(fobj, with_meta=True)
+        data = parse_hcl(fobj.read())
 
     fm._extract_blocks(data, "")
     targets = [

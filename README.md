@@ -49,14 +49,14 @@ see flatdev's README for its lifecycle and security limitations. Removing or
 refreshing it also affects other containers using the same directory.
 
 The container retains flatdev's entrypoint for CA setup and runs editor commands
-as `vscode`. On creation, uv installs `.[dev]` into `/workspace/.venv` using the
+as `vscode`. On creation, uv installs the locked development dependencies into `/workspace/.venv` using the
 image's `/usr/bin/python3`, rather than the previous Python 3.12 image. The
 environment is selected for Python tooling and added to terminal `PATH`.
 Project packages are not installed into system Python. Rebuilds can reuse an
 existing `.venv` without deleting it. After changing project dependencies, run:
 
 ```sh
-uv pip install --python .venv/bin/python -e '.[dev]'
+uv sync --locked --extra dev
 ```
 
 Run checks inside the container:
@@ -69,7 +69,11 @@ pre-commit run --all-files
 
 For a local development environment without flatdev, use Python 3.13 or 3.14
 and run `make virtualenv`, then `source .venv/bin/activate`. Run `make dist`
-to build a wheel and source distribution.
+to build a wheel and source distribution. The repository tracks `uv.lock` for repeatable development and CI installs. Use uv 0.13.10 or later (CI uses 0.13.10).
+
+To update dependencies intentionally, run `uv lock --upgrade`, review the lockfile diff, then run `uv sync --locked --extra dev`, `make test` and `make audit`.
+Use `uv lock --upgrade-package <package>` for focused dependency updates.
+The audit checks known advisories for the locked Python dependencies; it does not prove the absence of vulnerabilities.
 Root-owned artifacts from the old container, especially `src/tfutility.egg-info`,
 can prevent the editable install as `vscode`; correct their ownership on the host
 before reopening the container if uv reports a permission or timestamp error.
@@ -240,3 +244,31 @@ tfutility forcedremotesource /workspace
 Directory inputs are searched recursively for `.tf` files; hidden paths are
 excluded and overlapping inputs are deduplicated. `--allow-failure` suppresses
 policy failures, not input/parse errors.
+
+## Project policies and inventory
+
+Run the existing checks together with `tfutility check .`. Use
+`--format json` or `--format sarif` for CI, or `tfutility inventory . --format json`
+for a read-only module and migration-date report.
+
+Optional `.tfutility.toml` in the working directory:
+
+```toml
+rules = ["forcedremotesource", "importdate", "moveddate", "modulepin", "registryhosts"]
+all_modules = true
+exclude = ["examples/**"]
+allowed_hosts = ["registry.terraform.io", "registry.example.com"]
+
+[expire_after]
+importdate = 60
+moveddate = 90
+```
+
+Without configuration, only the three existing checks run. Additional rules
+are opt-in. `modulepin` checks exact registry versions and full Git commit IDs,
+not HTTP archive integrity. `registryhosts` checks recognized registry hosts.
+See [Project Policy](docs/source/users/policy.rst) for semantics and limitations.
+
+Source swaps preserve inline `#` and `//` comments on standalone version
+attributes: a temporary `# tfutility:version-comment` marker stores the comment
+while local and restores it when switching back to a remote module.

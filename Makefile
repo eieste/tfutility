@@ -1,15 +1,14 @@
-.PHONY: clean virtualenv test docker dist dist-upload
+.PHONY: clean virtualenv test docker dist dist-upload audit
 
 clean:
 	find src tests -name '__pycache__' -type d -prune -exec rm -rf {} +
 	rm -rf src/*.egg-info .pytest_cache .coverage coverage-report build dist
 
 virtualenv:
-	uv venv --allow-existing .venv
-	uv pip install --python .venv/bin/python -e '.[dev]'
+	uv sync --locked --extra dev
 
 test:
-	python -m pytest \
+	uv run --locked --extra dev python -m pytest \
 		-v \
 		--cov=tfutility \
 		--cov-report=term \
@@ -20,7 +19,11 @@ docker:
 	docker build -t tfutility:latest .
 
 dist:
-	python -m build
+	uv build
 
 dist-upload:
 	twine upload dist/*
+
+audit:
+	uv audit --locked --python-version 3.13
+	uv audit --locked --python-version 3.14

@@ -3,9 +3,8 @@ import enum
 import json
 import sys
 
-import hcl2
-
 from tfutility.core.base import Command
+from tfutility.core.hcl import parse_hcl
 from tfutility.core.tffile import TfFile
 from tfutility.core.tfpaths import TfPaths
 
@@ -13,6 +12,9 @@ from tfutility.core.tfpaths import TfPaths
 class SWITCH_DIRECTION(enum.Enum):
     TO_LOCAL = 1
     TO_REMOTE = 2
+
+
+VERSION_COMMENT = "# tfutility:version-comment "
 
 
 class SourceSwapHandler(TfPaths, Command):
@@ -78,6 +80,27 @@ class SourceSwapHandler(TfPaths, Command):
             if version is not None:
                 replace_value(version, target_version)
             else:
+                markers = [
+                    token
+                    for node in body.children
+                    if getattr(node, "data", None) == "new_line_or_comment"
+                    for token in node.children
+                    if str(token).startswith(VERSION_COMMENT)
+                ]
+                if len(markers) > 1:
+                    raise ValueError("Multiple saved version comments")
+                if markers:
+                    marker = markers[0]
+                    saved = str(marker).rstrip("\n")[len(VERSION_COMMENT) :]
+                    if not saved.lstrip().startswith(("#", "//")):
+                        raise ValueError("Invalid saved version comment")
+                    value = (
+                        f"version = {json.dumps(target_version, ensure_ascii=False)}"
+                    )
+                    edits.append(
+                        (marker.start_pos, marker.end_pos, value + saved + "\n")
+                    )
+                    return edits
                 pos = source.meta.start_pos
                 line_start = text.rfind("\n", 0, pos) + 1
                 prefix = text[line_start:pos]
@@ -92,6 +115,13 @@ class SourceSwapHandler(TfPaths, Command):
             start, end = version.meta.start_pos, version.meta.end_pos
             line_start = text.rfind("\n", 0, start) + 1
             line_end = text.find("\n", end)
+            tail = text[end : line_end if line_end != -1 else len(text)]
+            if (
+                tail.lstrip().startswith(("#", "//"))
+                and not text[line_start:start].strip()
+            ):
+                edits.append((start, end, VERSION_COMMENT))
+                return edits
             if (
                 line_end != -1
                 and not text[line_start:start].strip()
@@ -137,7 +167,7 @@ class SourceSwapHandler(TfPaths, Command):
             if "\r\n" in file.original_text:
                 replacement = replacement.replace("\n", "\r\n")
             text = text[: offsets[start]] + replacement + text[offsets[end] :]
-        hcl2.loads(text.replace("\r\n", "\n"), with_meta=True)
+        parse_hcl(text)
         return text
 
     def handle(self, options):

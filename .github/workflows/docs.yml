@@ -18,14 +18,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip3 install '.[dev]'
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.10"
+      - run: uv sync --locked --extra dev
       - name: Sphinx build
-        run: |
-          cd docs
-          make html SPHINXOPTS="-W"
+        run: uv run --locked --extra dev make -C docs html SPHINXOPTS="-W"
       - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@v3
         with:

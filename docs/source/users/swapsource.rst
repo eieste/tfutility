@@ -20,6 +20,10 @@ Preview changes without writing with ``--dry-run`` or ``--diff``. Use
    tfutility sourceswap --switch-to remote --check .
    tfutility sourceswap --switch-to remote .
 
+Inline ``#`` and ``//`` comments on a standalone version attribute are
+retained in a ``# tfutility:version-comment`` marker when switching locally,
+and restored to the version attribute when switching back remotely.
+
 All files are checked before modification. Each changed file is replaced
 atomically; changes across multiple files are not transactional.
 

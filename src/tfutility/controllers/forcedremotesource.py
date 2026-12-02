@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-import re
 import sys
 
 from tfutility.core.base import Command
+from tfutility.core.policy import remote_rule
 from tfutility.core.tffile import TfFile
 from tfutility.core.tfpaths import TfPaths
 
@@ -24,53 +24,9 @@ class ForcedRemoteSourceHandler(TfPaths, Command):
         return parser
 
     def new_decorator(self, options, block):
-        file_path = block.tffile.path
-        if not block.id.startswith("module."):
+        for finding in remote_rule(block):
             self._error = True
-            self.get_logger().error(
-                "The decorator @forcedremotesource can only be applied to modules: %s:%s",
-                file_path,
-                block.start,
-            )
-            return
-
-        source = block.content.get("source")
-        if not isinstance(source, str) or not source.strip():
-            self._error = True
-            self.get_logger().error(
-                "Module Block has no Remote Source in %s:%s", file_path, block.start
-            )
-            return
-        source = source.strip()
-        # A getter prefix (e.g. git::) does not make a local path remote.
-        address = source.split("::", 1)[-1]
-        if address.startswith((".", "/", "\\", "~", "file:", "${")) or re.match(
-            r"^[A-Za-z]:[\\/]", address
-        ):
-            self._error = True
-            self.get_logger().error(
-                "Module Block has no Remote Source in %s:%s", file_path, block.start
-            )
-            return
-        # Registry addresses consist of namespace/name/provider, optionally with a hostname.
-        registry_address = source.split("//", 1)[0]
-        parts = registry_address.split("/")
-        is_registry = (
-            "::" not in source
-            and len(parts) in (3, 4)
-            and all(re.fullmatch(r"[A-Za-z0-9_.-]+", part) for part in parts)
-            and (
-                len(parts) == 3
-                and "." not in parts[0]
-                or len(parts) == 4
-                and "." in parts[0]
-            )
-        )
-        if is_registry and not block.content.get("version"):
-            self._error = True
-            self.get_logger().error(
-                "Module Block had no Version Defined in %s:%s", file_path, block.start
-            )
+            self.get_logger().error("%s", finding.message)
 
     def handle(self, options):
         self._error = False

@@ -5,7 +5,6 @@ import pytest
 from tfutility.core.tffile import TfFile
 from tfutility.main import main
 
-
 DECORATOR = '# @sourceswap(remote_source="example.com/team/module/aws", remote_version="2.0", local_source="../module")\n'
 
 
