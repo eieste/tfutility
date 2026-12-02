@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 import pathlib
 import tempfile
 
@@ -32,7 +31,7 @@ def test_filemetadata_extract_blocks_more(mocker):
     mocker.patch("tfutility.core.tffile.TfFile.read_tf")
     fm = TfFile("")
 
-    with open("./tests/testcode/main.tf", "r") as fobj:
+    with open("./tests/testcode/main.tf") as fobj:
         data = parse_hcl(fobj.read())
 
     fm._extract_blocks(data, "")
