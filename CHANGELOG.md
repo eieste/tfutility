@@ -1,3 +1,11 @@
+# [1.3.0](https://github.com/eieste/tfutility/compare/v1.2.1...v1.3.0) (2026-12-02)
+
+
+### Features
+
+* update to new ([a3d39be](https://github.com/eieste/tfutility/commit/a3d39be23350a2657519381755868116a6599c33))
+* update to new ([781c40f](https://github.com/eieste/tfutility/commit/781c40f9f727cef3b2dba6d98ee83e2b31f07108))
+
 ## [1.2.1](https://github.com/eieste/tfutility/compare/v1.2.0...v1.2.1) (2024-12-19)
 
 
