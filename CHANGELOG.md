@@ -1,3 +1,10 @@
+# [1.4.0](https://github.com/eieste/tfutility/compare/v1.3.0...v1.4.0) (2026-12-03)
+
+
+### Features
+
+* update to new ([8a2c3e6](https://github.com/eieste/tfutility/commit/8a2c3e6c1fc7be1e8a12ce566b7219d3ab3e605b))
+
 # [1.3.0](https://github.com/eieste/tfutility/compare/v1.2.1...v1.3.0) (2026-12-02)
 
 
