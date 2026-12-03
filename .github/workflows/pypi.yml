@@ -48,7 +48,7 @@ jobs:
           fi
       - name: Retrieve release metadata
         if: steps.metadata.outputs.present == 'true'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: published-release-tag
           path: release-metadata
@@ -109,7 +109,7 @@ jobs:
       name: release
     steps:
       - name: Retrieve release distributions
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: release-dists
           path: dist/
