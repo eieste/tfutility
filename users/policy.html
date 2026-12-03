@@ -1,0 +1,228 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project Policy &mdash; TfUtility  documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Development Guide" href="../code/index.html" />
+    <link rel="prev" title="Swap Source" href="swapsource.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            TfUtility
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Usage Guide</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="forcedremotesource.html">Forced Remote Source</a></li>
+<li class="toctree-l2"><a class="reference internal" href="importdate.html">Import Date</a></li>
+<li class="toctree-l2"><a class="reference internal" href="moveddate.html">Moved Date</a></li>
+<li class="toctree-l2"><a class="reference internal" href="precommit.html">pre-commit</a></li>
+<li class="toctree-l2"><a class="reference internal" href="swapsource.html">Swap Source</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Project Policy</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#configuration">Configuration</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#output">Output</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#tfutility-check-positional-arguments">Positional Arguments</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#tfutility-check-named-arguments">Named Arguments</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#tfutility-inventory-positional-arguments">Positional Arguments</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#tfutility-inventory-named-arguments">Named Arguments</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../code/index.html">Development Guide</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">TfUtility</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Usage Guide</a></li>
+      <li class="breadcrumb-item active">Project Policy</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/users/policy.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="project-policy">
+<h1>Project Policy<a class="headerlink" href="#project-policy" title="Link to this heading"></a></h1>
+<p>Run the existing checks together without modifying files:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>tfutility<span class="w"> </span>check<span class="w"> </span>.
+tfutility<span class="w"> </span>check<span class="w"> </span>--format<span class="w"> </span>json<span class="w"> </span>.
+tfutility<span class="w"> </span>check<span class="w"> </span>--format<span class="w"> </span>sarif<span class="w"> </span>.<span class="w"> </span>&gt;<span class="w"> </span>results.sarif
+tfutility<span class="w"> </span>inventory<span class="w"> </span>--format<span class="w"> </span>json<span class="w"> </span>.
+</pre></div>
+</div>
+<p>By default, <code class="docutils literal notranslate"><span class="pre">check</span></code> runs <code class="docutils literal notranslate"><span class="pre">forcedremotesource</span></code> on decorated modules and
+<code class="docutils literal notranslate"><span class="pre">importdate</span></code> and <code class="docutils literal notranslate"><span class="pre">moveddate</span></code> on every matching block. The individual
+commands remain available and do not read project policy configuration.</p>
+<section id="configuration">
+<h2>Configuration<a class="headerlink" href="#configuration" title="Link to this heading"></a></h2>
+<p>Place <code class="docutils literal notranslate"><span class="pre">.tfutility.toml</span></code> in the working directory or specify <code class="docutils literal notranslate"><span class="pre">--config</span></code>.
+The following example opts into additional module policies:</p>
+<div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="n">rules</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"forcedremotesource"</span><span class="p">,</span><span class="w"> </span><span class="s2">"importdate"</span><span class="p">,</span><span class="w"> </span><span class="s2">"moveddate"</span><span class="p">,</span><span class="w"> </span><span class="s2">"modulepin"</span><span class="p">,</span><span class="w"> </span><span class="s2">"registryhosts"</span><span class="p">]</span>
+<span class="n">all_modules</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
+<span class="n">exclude</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"examples/**"</span><span class="p">,</span><span class="w"> </span><span class="s2">"**/generated/*.tf"</span><span class="p">]</span>
+<span class="n">allowed_hosts</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"registry.terraform.io"</span><span class="p">,</span><span class="w"> </span><span class="s2">"registry.example.com"</span><span class="p">]</span>
+
+<span class="k">[expire_after]</span>
+<span class="n">importdate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">60</span>
+<span class="n">moveddate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">90</span>
+</pre></div>
+</div>
+<p>Exclusions are whole-path glob patterns relative to the configuration file’s
+parent directory. Unknown configuration keys and invalid values are errors.
+<code class="docutils literal notranslate"><span class="pre">all_modules</span></code> extends the remote-source check to undecorated modules.
+<code class="docutils literal notranslate"><span class="pre">expire_after</span></code> overrides explicit expiry dates for the corresponding rule.</p>
+<p><code class="docutils literal notranslate"><span class="pre">modulepin</span></code> requires exact three-part registry versions or full Git commit
+IDs in the source query’s <code class="docutils literal notranslate"><span class="pre">ref</span></code> parameter. Branches, tags and version ranges
+do not satisfy this optional rule. <code class="docutils literal notranslate"><span class="pre">registryhosts</span></code> checks recognized registry
+addresses against the configured host list. Unqualified registry addresses
+are treated as Terraform’s default registry for this check. These rules are
+static heuristics and do not validate remote repositories or HTTP archives.</p>
+</section>
+<section id="output">
+<h2>Output<a class="headerlink" href="#output" title="Link to this heading"></a></h2>
+<p>JSON diagnostics include rule, path, line, block and message. SARIF 2.1.0
+reports include rule IDs and source locations for CI integrations.
+Exit codes are 0 for success, 1 for policy findings and 2 for input errors.
+<code class="docutils literal notranslate"><span class="pre">--allow-failure</span></code> changes policy findings to exit code 0, but does not
+suppress input errors. Machine-readable reports are emitted after a successful
+scan; input errors are logged separately.</p>
+<p>The inventory lists module sources and versions and import/moved block dates,
+including effective expiry and status. It does not remove blocks or access
+remote services. Source URLs may contain sensitive data; review inventory
+output before sharing it.</p>
+<div class="highlight-default notranslate" id="tfutility-check"><div class="highlight"><pre><span></span><span class="n">usage</span><span class="p">:</span> <span class="n">tfutility</span> <span class="n">check</span> <span class="p">[</span><span class="o">-</span><span class="n">h</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">config</span> <span class="n">CONFIG</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="nb">format</span> <span class="p">{</span><span class="n">text</span><span class="p">,</span><span class="n">json</span><span class="p">,</span><span class="n">sarif</span><span class="p">}]</span>
+                       <span class="p">[</span><span class="o">--</span><span class="n">allow</span><span class="o">-</span><span class="n">failure</span><span class="p">]</span>
+                       <span class="n">paths</span> <span class="p">[</span><span class="n">paths</span> <span class="o">...</span><span class="p">]</span>
+</pre></div>
+</div>
+<section id="tfutility-check-positional-arguments">
+<span id="tfutility.main-_get_parser_only-positional-arguments"></span><h3>Positional Arguments<a class="headerlink" href="#tfutility-check-positional-arguments" title="Link to this heading"></a></h3>
+<dl class="option-list">
+<dt><kbd>paths</kbd></dt>
+<dd><p>One or more Terraform files or directories (only files ending in .tf)</p>
+</dd>
+</dl>
+</section>
+<section id="tfutility-check-named-arguments">
+<span id="tfutility.main-_get_parser_only-named-arguments"></span><h3>Named Arguments<a class="headerlink" href="#tfutility-check-named-arguments" title="Link to this heading"></a></h3>
+<dl class="option-list">
+<dt><kbd>--config</kbd></dt>
+<dd><p>TOML configuration (default: .tfutility.toml in current directory)</p>
+</dd>
+<dt><kbd>--format</kbd></dt>
+<dd><p>Possible choices: text, json, sarif</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">'text'</span></code></p>
+</dd>
+<dt><kbd>--allow-failure</kbd></dt>
+<dd><p>Default: <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
+</dd>
+</dl>
+</section>
+<div class="highlight-default notranslate" id="tfutility-inventory"><div class="highlight"><pre><span></span><span class="n">usage</span><span class="p">:</span> <span class="n">tfutility</span> <span class="n">inventory</span> <span class="p">[</span><span class="o">-</span><span class="n">h</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="nb">format</span> <span class="p">{</span><span class="n">text</span><span class="p">,</span><span class="n">json</span><span class="p">}]</span> <span class="p">[</span><span class="o">--</span><span class="n">config</span> <span class="n">CONFIG</span><span class="p">]</span>
+                           <span class="n">paths</span> <span class="p">[</span><span class="n">paths</span> <span class="o">...</span><span class="p">]</span>
+</pre></div>
+</div>
+<section id="tfutility-inventory-positional-arguments">
+<span id="tfutility.main-_get_parser_only-positional-arguments"></span><h3>Positional Arguments<a class="headerlink" href="#tfutility-inventory-positional-arguments" title="Link to this heading"></a></h3>
+<dl class="option-list">
+<dt><kbd>paths</kbd></dt>
+<dd><p>One or more Terraform files or directories (only files ending in .tf)</p>
+</dd>
+</dl>
+</section>
+<section id="tfutility-inventory-named-arguments">
+<span id="tfutility.main-_get_parser_only-named-arguments"></span><h3>Named Arguments<a class="headerlink" href="#tfutility-inventory-named-arguments" title="Link to this heading"></a></h3>
+<dl class="option-list">
+<dt><kbd>--format</kbd></dt>
+<dd><p>Possible choices: text, json</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">'text'</span></code></p>
+</dd>
+<dt><kbd>--config</kbd></dt>
+<dd></dd>
+</dl>
+</section>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="swapsource.html" class="btn btn-neutral float-left" title="Swap Source" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="../code/index.html" class="btn btn-neutral float-right" title="Development Guide" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2024, Stefan Eiermann.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

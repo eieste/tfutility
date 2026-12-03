@@ -1,0 +1,165 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Forced Remote Source &mdash; TfUtility  documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Import Date" href="importdate.html" />
+    <link rel="prev" title="Usage Guide" href="index.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            TfUtility
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Usage Guide</a><ul class="current">
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Forced Remote Source</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#tfutility-forcedremotesource-positional-arguments">Positional Arguments</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#tfutility-forcedremotesource-named-arguments">Named Arguments</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="importdate.html">Import Date</a></li>
+<li class="toctree-l2"><a class="reference internal" href="moveddate.html">Moved Date</a></li>
+<li class="toctree-l2"><a class="reference internal" href="precommit.html">pre-commit</a></li>
+<li class="toctree-l2"><a class="reference internal" href="swapsource.html">Swap Source</a></li>
+<li class="toctree-l2"><a class="reference internal" href="policy.html">Project Policy</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../code/index.html">Development Guide</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">TfUtility</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Usage Guide</a></li>
+      <li class="breadcrumb-item active">Forced Remote Source</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/users/forcedremotesource.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="forced-remote-source">
+<h1>Forced Remote Source<a class="headerlink" href="#forced-remote-source" title="Link to this heading"></a></h1>
+<p>The <code class="docutils literal notranslate"><span class="pre">&#64;forcedremotesource</span></code> decorator checks decorated module blocks for a
+remote source. Registry addresses must also declare a version. Git and HTTP
+sources do not require a registry version. This is a static policy check,
+not a network lookup or complete Terraform validation.</p>
+<div class="highlight-hcl notranslate"><div class="highlight"><pre><span></span><span class="c1"># @forcedremotesource</span>
+<span class="kr">module</span><span class="w"> </span><span class="nv">"samplemodule"</span><span class="w"> </span><span class="p">{</span>
+<span class="w">   </span><span class="na">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"hashicorp/consul/aws"</span>
+<span class="w">   </span><span class="na">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"1.0.0"</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>A local path such as <code class="docutils literal notranslate"><span class="pre">../module</span></code> violates this policy.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>tfutility<span class="w"> </span>forcedremotesource<span class="w"> </span>test.tf
+</pre></div>
+</div>
+<p>Use <code class="docutils literal notranslate"><span class="pre">--silent</span></code> to suppress log output or <code class="docutils literal notranslate"><span class="pre">--allow-failure</span></code> to suppress
+policy failure exit status. Input and parsing failures still return nonzero.</p>
+<div class="highlight-default notranslate" id="tfutility-forcedremotesource"><div class="highlight"><pre><span></span><span class="n">usage</span><span class="p">:</span> <span class="n">tfutility</span> <span class="n">forcedremotesource</span> <span class="p">[</span><span class="o">-</span><span class="n">h</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">s</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">allow</span><span class="o">-</span><span class="n">failure</span><span class="p">]</span>
+                                    <span class="n">paths</span> <span class="p">[</span><span class="n">paths</span> <span class="o">...</span><span class="p">]</span>
+</pre></div>
+</div>
+<section id="tfutility-forcedremotesource-positional-arguments">
+<span id="tfutility.main-_get_parser_only-positional-arguments"></span><h2>Positional Arguments<a class="headerlink" href="#tfutility-forcedremotesource-positional-arguments" title="Link to this heading"></a></h2>
+<dl class="option-list">
+<dt><kbd>paths</kbd></dt>
+<dd><p>One or more Terraform files or directories (only files ending in .tf)</p>
+</dd>
+</dl>
+</section>
+<section id="tfutility-forcedremotesource-named-arguments">
+<span id="tfutility.main-_get_parser_only-named-arguments"></span><h2>Named Arguments<a class="headerlink" href="#tfutility-forcedremotesource-named-arguments" title="Link to this heading"></a></h2>
+<dl class="option-list">
+<dt><kbd>-s, --silent</kbd></dt>
+<dd><p>Prevent any log output</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
+</dd>
+<dt><kbd>--allow-failure</kbd></dt>
+<dd><p>If this flag was set, the module logs only all occurences but does not exit with code 1</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
+</dd>
+</dl>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="index.html" class="btn btn-neutral float-left" title="Usage Guide" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="importdate.html" class="btn btn-neutral float-right" title="Import Date" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2024, Stefan Eiermann.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

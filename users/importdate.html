@@ -1,0 +1,197 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Import Date &mdash; TfUtility  documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Moved Date" href="moveddate.html" />
+    <link rel="prev" title="Forced Remote Source" href="forcedremotesource.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            TfUtility
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Usage Guide</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="forcedremotesource.html">Forced Remote Source</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Import Date</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#terraform">Terraform</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#tfutility-importdate-positional-arguments">Positional Arguments</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#tfutility-importdate-named-arguments">Named Arguments</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="moveddate.html">Moved Date</a></li>
+<li class="toctree-l2"><a class="reference internal" href="precommit.html">pre-commit</a></li>
+<li class="toctree-l2"><a class="reference internal" href="swapsource.html">Swap Source</a></li>
+<li class="toctree-l2"><a class="reference internal" href="policy.html">Project Policy</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../code/index.html">Development Guide</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">TfUtility</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Usage Guide</a></li>
+      <li class="breadcrumb-item active">Import Date</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/users/importdate.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="import-date">
+<h1>Import Date<a class="headerlink" href="#import-date" title="Link to this heading"></a></h1>
+<p>This command check if every tf <a class="reference external" href="https://developer.hashicorp.com/terraform/language/import">import</a> block has an defined decorator above
+This decorator must contain an date when the block was created.
+It allows the detection of old import blocks which can be remoted at a certain point in time</p>
+<p><strong>Szenario</strong></p>
+<p>If you want to import already existing cloud resources into your terraform you can use import blocks in your code.
+If this blocks are used it is a good idea to remove them after a specific time or after it could be ensured that these blocks are taken by terraform.
+By using the first option ( after a specific time ) this Command can help you.</p>
+<p>By executing <code class="docutils literal notranslate"><span class="pre">tfutility</span> <span class="pre">importdate</span> <span class="pre">.</span></code> it can be ensured every import block has an decorator which contains a create date.
+If these create date are expired ( defined by an additional expire date or an duration command line argument ) these checks will be fail until this import block is removed</p>
+<section id="terraform">
+<h2>Terraform<a class="headerlink" href="#terraform" title="Link to this heading"></a></h2>
+<div class="highlight-hcl notranslate"><div class="highlight"><pre><span></span><span class="linenos">1</span><span class="c1">#$ cat test.tf</span>
+<span class="linenos">2</span><span class="nb">import</span><span class="w"> </span><span class="p">{</span>
+<span class="linenos">3</span><span class="w">   </span><span class="na">to</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"resource.aws_s3_bucket.example"</span>
+<span class="linenos">4</span><span class="w">   </span><span class="na">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"arandoms3bucket"</span>
+<span class="linenos">5</span><span class="p">}</span>
+</pre></div>
+</div>
+<div class="highlight-hcl notranslate"><div class="highlight"><pre><span></span><span class="linenos">1</span><span class="c1"># @importdate(create="01-01-1970")</span>
+<span class="linenos">2</span><span class="nb">import</span><span class="w"> </span><span class="p">{</span>
+<span class="linenos">3</span><span class="w">   </span><span class="na">to</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">""</span>
+<span class="linenos">4</span><span class="w">   </span><span class="na">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">""</span>
+<span class="linenos">5</span><span class="p">}</span>
+</pre></div>
+</div>
+<div class="highlight-hcl notranslate"><div class="highlight"><pre><span></span><span class="linenos">1</span><span class="c1"># @importdate(create="01-01-1970", expire="19-01-2038")</span>
+<span class="linenos">2</span><span class="nb">import</span><span class="w"> </span><span class="p">{</span>
+<span class="linenos">3</span><span class="w">   </span><span class="na">to</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">""</span>
+<span class="linenos">4</span><span class="w">   </span><span class="na">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">""</span>
+<span class="linenos">5</span><span class="p">}</span>
+</pre></div>
+</div>
+<p>you can also overwrite the expire date with your own duration like:
+.. code-block:: bash</p>
+<blockquote>
+<div><p>tfutility importdate –expire-after 60 /workspace</p>
+</div></blockquote>
+<p>The <code class="docutils literal notranslate"><span class="pre">--expire-after</span></code> value is in days and overrides <code class="docutils literal notranslate"><span class="pre">expire</span></code>.
+Dates use <code class="docutils literal notranslate"><span class="pre">DD-MM-YYYY</span></code>; a block expires on its expiry date.</p>
+<p>If –allow-failure is not set the Application wil exit with <code class="docutils literal notranslate"><span class="pre">exitcode</span></code> 1
+and without –silent it logs all expired import blocks</p>
+<div class="highlight-default notranslate" id="tfutility-importdate"><div class="highlight"><pre><span></span><span class="n">usage</span><span class="p">:</span> <span class="n">tfutility</span> <span class="n">importdate</span> <span class="p">[</span><span class="o">-</span><span class="n">h</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">expire</span><span class="o">-</span><span class="n">after</span> <span class="n">EXPIRE_AFTER</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">s</span><span class="p">]</span>
+                            <span class="p">[</span><span class="o">--</span><span class="n">allow</span><span class="o">-</span><span class="n">failure</span><span class="p">]</span>
+                            <span class="n">paths</span> <span class="p">[</span><span class="n">paths</span> <span class="o">...</span><span class="p">]</span>
+</pre></div>
+</div>
+<section id="tfutility-importdate-positional-arguments">
+<span id="tfutility.main-_get_parser_only-positional-arguments"></span><h3>Positional Arguments<a class="headerlink" href="#tfutility-importdate-positional-arguments" title="Link to this heading"></a></h3>
+<dl class="option-list">
+<dt><kbd>paths</kbd></dt>
+<dd><p>One or more Terraform files or directories (only files ending in .tf)</p>
+</dd>
+</dl>
+</section>
+<section id="tfutility-importdate-named-arguments">
+<span id="tfutility.main-_get_parser_only-named-arguments"></span><h3>Named Arguments<a class="headerlink" href="#tfutility-importdate-named-arguments" title="Link to this heading"></a></h3>
+<dl class="option-list">
+<dt><kbd>--expire-after</kbd></dt>
+<dd><p>Returns all blocks that are older than the specified time period. The time span in days</p>
+</dd>
+<dt><kbd>-s, --silent</kbd></dt>
+<dd><p>Prevent any log output</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
+</dd>
+<dt><kbd>--allow-failure</kbd></dt>
+<dd><p>If this flag was set, the module logs only all occurences but does not exit with code 1</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
+</dd>
+</dl>
+</section>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="forcedremotesource.html" class="btn btn-neutral float-left" title="Forced Remote Source" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="moveddate.html" class="btn btn-neutral float-right" title="Moved Date" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2024, Stefan Eiermann.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
