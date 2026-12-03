@@ -83,7 +83,7 @@ jobs:
         with:
           ref: refs/tags/${{ needs.select-release.outputs.tag }}
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - name: Build release distributions
