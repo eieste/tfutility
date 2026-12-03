@@ -55,15 +55,18 @@ jobs:
             @semantic-release/git@9
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-  pypi:
-    needs: release
-    if: needs.release.outputs.published == 'true'
-    permissions:
-      contents: read
-      id-token: write
-    uses: ./.github/workflows/pypi.yml
-    with:
-      tag: ${{ needs.release.outputs.tag }}
+      - name: Record published release tag
+        if: steps.semantic.outputs.new_release_published == 'true'
+        env:
+          RELEASE_TAG: ${{ steps.semantic.outputs.new_release_git_tag }}
+        run: printf '%s\n' "$RELEASE_TAG" > release-tag.txt
+      - name: Upload release metadata
+        if: steps.semantic.outputs.new_release_published == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: published-release-tag
+          path: release-tag.txt
+          if-no-files-found: error
   docker:
     needs: release
     if: needs.release.outputs.published == 'true'

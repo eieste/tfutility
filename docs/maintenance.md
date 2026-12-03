@@ -28,7 +28,7 @@ Docker image builds, pre-commit hook execution and GitHub release/publishing job
 ## Remaining maintenance work
 
 - Keep the HCL parser on the tested 8.2 minor series and extend the syntax corpus before upgrading to a new minor or major version. Review lockfile updates and run the complete test matrix.
-- Confirm the release workflow in a controlled release, including GitHub repository permissions and the existing PyPI trusted publishing environment. Decide whether to add a documented manual republish procedure. Update semantic-release and action versions after checking compatibility.
+- Verify the standalone PyPI publishing workflow and the existing Trusted Publisher configuration in a live run. Update semantic-release and action versions after checking compatibility.
 - Resolve the existing flatdev documentation/configuration discrepancy: the README describes a required `FLATDEV_IMAGE` environment variable, while the current Compose file specifies an image directly. The existing local Dev Container changes were not modified.
 - File replacement is atomic per file, not across a set of files. Preserve permissions but do not claim preservation of all filesystem metadata. Consider a rollback strategy and further symlink/permission tests if needed.
 - Remote-source checks are static heuristics, not full validation of module addresses or a guarantee of version pinning. Define supported address forms and test them explicitly.
@@ -55,3 +55,9 @@ Docker image builds, pre-commit hook execution and GitHub release/publishing job
 - GitHub issue #1: preserve inline version comments across local/remote source swaps. Implemented for standalone version attributes with HCL `#` or `//` inline comments, using a temporary marker. Tested LF and CRLF, repeated local swaps, and restoration.
 - Open Dependabot PRs #33 (pre-commit), #36 (coverage), #37 (python-hcl2), #38 (pytest), #39 (argcomplete) propose older versions than the locally tested dependency update. They are superseded locally; recommend closing them after the replacement changes are merged. No GitHub issues or PRs have been modified.
 - Remaining: expand address classification and syntax compatibility tests, validate SARIF ingestion and release workflows in GitHub, and decide whether external plugin support is needed.
+
+## PyPI release recovery (2026-12-03)
+
+Release v1.3.0 was created successfully, but PyPI rejected the upload because the attestation identified `release.yml` rather than the registered Trusted Publisher `pypi.yml`. PyPI publishing now runs as a top-level workflow. The Release workflow records a tag artifact only when a new release is created; successful Release runs in this repository trigger the publisher, which verifies the tag against an existing published GitHub release. No new release means no upload.
+
+Once the workflow fix is on main, recover v1.3.0 via GitHub Actions > Upload Python Package > Run workflow. Select main and enter `v1.3.0` as the tag. The workflow builds that tag, not the current branch. Keep the PyPI Trusted Publisher configured with workflow filename `pypi.yml` and GitHub environment `release`; attestations remain enabled. No version bump or replacement release tag is required. Use manual recovery only for a release whose distributions still need publishing.
